@@ -84,7 +84,9 @@ def build_bash_profile(
         id="bash",
         display_name="Bash",
         adapter=BashAdapter(bash_executable=(adapter_paths or {}).get("bash")),
-        presentation=Presentation(lexer="bash", frame_placeholder="main"),
+        presentation=Presentation(
+            lexer="bash", frame_placeholder="main", leaf_value_modal=True
+        ),
         capabilities=ProfileCapabilities(
             pause_while_running=True,
             interactive_variable=assignment_matcher(

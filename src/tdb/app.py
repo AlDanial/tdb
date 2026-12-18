@@ -62,6 +62,7 @@ from tdb.persist import (
     save_config,
 )
 from tdb.session.event_bus import SwappableEventHandler
+from tdb.widgets.value_modal import ValueModal
 from tdb.widgets.variable_view import VariableView
 
 if TYPE_CHECKING:
@@ -1336,6 +1337,13 @@ class TdbApp(_AppMessageRoutes, App):
         modal = FullContentsModal(message.label)
         self.push_screen(modal)
         self._load_full_contents_worker(modal, message.variables_reference)
+
+    def on_variable_view_show_value(self, message: VariableView.ShowValue) -> None:
+        """Open the value modal for a childless row, where the session's
+        language enables it. Covers the inspection modals' Variables
+        Views too: their messages bubble up here."""
+        if self.controller.profile.presentation.leaf_value_modal:
+            self.push_screen(ValueModal(message.label, message.value))
 
     @work(exclusive=True, group="full-contents")
     async def _load_full_contents_worker(

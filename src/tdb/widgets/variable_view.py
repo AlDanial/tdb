@@ -30,7 +30,8 @@ class VariableView(Tree[int]):
     """
 
     # Double-click / Enter on a container row opens the Full-Contents
-    # modal. Mirror code_view.py's threshold so timing is uniform across
+    # modal; on a leaf row, the value modal (languages that enable it).
+    # Mirror code_view.py's threshold so timing is uniform across
     # the app.
     DOUBLE_CLICK_THRESHOLD = 0.4  # seconds
 
@@ -55,6 +56,18 @@ class VariableView(Tree[int]):
         def __init__(self, variables_reference: int, label: str) -> None:
             self.variables_reference = variables_reference
             self.label = label
+            super().__init__()
+
+    class ShowValue(Message):
+        """Posted when the user double-clicks (or hits Enter on) a
+        variable row without children. Carries the whole value, which
+        the row itself may show truncated. The app handler decides
+        whether the session's language opens a modal for it.
+        """
+
+        def __init__(self, label: str, value: str) -> None:
+            self.label = label
+            self.value = value
             super().__init__()
 
     class DisplayRequested(Message):
@@ -88,6 +101,8 @@ class VariableView(Tree[int]):
         # so a nested attribute displays as e.g. `obj.count`). Scope
         # headers and placeholders have no entry.
         self._node_expr: dict[int, str] = {}
+        # node.id -> the Variable behind a childless row.
+        self._node_leaf: dict[int, Variable] = {}
 
     def update_variables(
         self,
@@ -97,6 +112,7 @@ class VariableView(Tree[int]):
         """Rebuild the tree with current scope/variable data."""
         self._pending_expand.clear()
         self._node_expr.clear()
+        self._node_leaf.clear()
         self.clear()
         for scope in scopes:
             scope_node = self.root.add(scope.name, data=scope.variables_reference)
@@ -114,6 +130,7 @@ class VariableView(Tree[int]):
                 node.add_leaf("...")
             else:
                 node = parent.add_leaf(label, data=0)
+                self._node_leaf[node.id] = var
             self._node_expr[node.id] = var.evaluate_name or var.name
 
     @staticmethod
@@ -165,7 +182,7 @@ class VariableView(Tree[int]):
     def on_click(self, event: Click) -> None:
         """Route clicks: right-click on a top-level Display entry
         undisplays it, right-click on any other variable row displays
-        it, a left double-click opens Full Contents; other left-clicks
+        it, a left double-click opens the row's contents; other left-clicks
         fall through to Tree (cursor + expand/collapse) in every scope.
 
         Tree's own `_on_click` runs after this handler on every click
@@ -198,32 +215,40 @@ class VariableView(Tree[int]):
         if is_double:
             self._last_click_time = 0.0
             self._last_click_y = -1
-            self._fire_show_full_contents_at_cursor()
+            self._open_contents_at_cursor()
             event.stop()
         else:
             self._last_click_time = now
             self._last_click_y = event.y
 
     def action_show_full_contents(self) -> None:
-        """Enter binding — open Full-Contents modal for the cursor row.
+        """Enter binding — open the cursor row's contents.
 
         Falls through to Tree's default `select_cursor` action for non-
         container leaves so plain Enter still feels normal.
         """
-        if not self._fire_show_full_contents_at_cursor():
+        if not self._open_contents_at_cursor():
             # Not a container — preserve default Tree behavior (NodeSelected).
             self.action_select_cursor()
 
-    def _fire_show_full_contents_at_cursor(self) -> bool:
-        """Post ShowFullContents for the cursor row if it's a container.
+    def _open_contents_at_cursor(self) -> bool:
+        """Post ShowFullContents for a container row, ShowValue for a
+        variable without children.
 
-        Returns True if a message was posted, False if the cursor row is
-        not a container (so the caller can decide on a fallback).
+        Returns True only for a container, so the caller can decide on a
+        fallback for rows whose ShowValue the app may ignore.
         """
         if self.cursor_line < 0:
             return False
         node = self.get_node_at_line(self.cursor_line)
-        if node is None or not node.data or node.data <= 0:
+        if node is None:
+            return False
+        leaf = self._node_leaf.get(node.id)
+        if leaf is not None:
+            type_str = f" ({leaf.type})" if leaf.type else ""
+            self.post_message(self.ShowValue(f"{leaf.name}{type_str}", leaf.value))
+            return False
+        if not node.data or node.data <= 0:
             return False
         # Take the label text; Rich Text → str for the modal title.
         label = str(node.label) if not isinstance(node.label, str) else node.label
