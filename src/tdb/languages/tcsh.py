@@ -102,7 +102,9 @@ def build_tcsh_profile(
         id="tcsh",
         display_name="Tcsh",
         adapter=TcshAdapter(tcsh_executable=(adapter_paths or {}).get("tcsh")),
-        presentation=Presentation(lexer="tcsh", frame_placeholder="main"),
+        presentation=Presentation(
+            lexer="tcsh", frame_placeholder="main", leaf_value_modal=True
+        ),
         capabilities=ProfileCapabilities(
             pause_while_running=True,
             conditional_breakpoints=False,

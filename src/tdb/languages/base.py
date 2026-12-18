@@ -389,6 +389,11 @@ class Presentation:
     # ids/sources are untouched. None -> show adapter names verbatim.
     frame_name: Callable[[str], str] | None = None
 
+    # True -> double-click / Enter on a variable without children opens
+    # its whole value in a modal. For the shells, whose variables are
+    # nearly all plain strings the Variables View truncates.
+    leaf_value_modal: bool = False
+
 
 @dataclass(frozen=True)
 class ProfileCapabilities:

@@ -9,7 +9,10 @@ Variable values can be changed in the Evaluate Console.
 Double-click a variable, or highlight the variable with the text cursor in
 the Variables View and press `Enter`
 to display that variable in a modal.  This simplifies inspection of
-large or deeply nested data structures.
+large or deeply nested data structures.  In Bash and tcsh sessions this
+also works for variables that have nothing to expand: the modal shows the
+whole value, wrapped and scrollable, where the Variables View cuts it at
+80 characters.  Press `Esc` or `q` to close it.
 
 ## Display list
 
