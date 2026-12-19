@@ -19,6 +19,7 @@ import signal
 import tempfile
 from typing import Awaitable, Callable
 
+from tdb._winjob import kill_with_parent
 from tdb.adapters.perl.protocol import StreamParser
 from tdb.adapters.perl import padwalker as _padwalker
 from tdb.dap.messages import TOAST_CATEGORY
@@ -245,6 +246,7 @@ class PerlSession:
                 stderr=asyncio.subprocess.PIPE,
                 start_new_session=True,
             )
+            kill_with_parent(self._process.pid)
             self._pump_tasks = [
                 asyncio.create_task(self._pump(self._process.stdout, "stdout")),
                 asyncio.create_task(self._pump(self._process.stderr, "stderr")),
