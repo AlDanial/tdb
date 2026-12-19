@@ -57,7 +57,10 @@ async def test_stop_group_without_grace_reaps_the_child():
     """How the Perl adapter ends its debuggee. Windows has no
     signal.SIGKILL, so escalating to it raised AttributeError."""
     proc = await asyncio.create_subprocess_exec(
-        sys.executable, "-c", "import time; time.sleep(60)"
+        sys.executable,
+        "-c",
+        "import time; time.sleep(60)",
+        start_new_session=True,  # stop_group signals the child's own group
     )
     await stop_group(proc, grace=0, kill_grace=10)
     assert proc.returncode is not None

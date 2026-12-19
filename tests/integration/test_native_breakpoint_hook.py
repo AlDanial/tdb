@@ -284,9 +284,10 @@ async def _attach_and_land(
 ):
     """Attach for real, ride the hook stop out to the caller, check, detach.
 
-    The fake tdb is killed only once the real attach has happened: the hook
-    gives up ("tdb exited before attaching") if its tdb dies while no
-    tracer is present yet, and starting gdb/lldb-dap takes a while."""
+    The fake tdb is killed only once the hook has stopped. Attaching is not
+    enough: the hook polls "is there a tracer?" then "has my tdb exited?",
+    and an attach landing between the two leaves it to find its tdb dead,
+    give up ("tdb exited before attaching") and run on without stopping."""
     handler = ServerEventHandler()
     ctrl = DebugController(handler, profile=profile)
     # Detach even when an assertion fails: a debuggee left ptrace-stopped
@@ -298,9 +299,9 @@ async def _attach_and_land(
         )
         await asyncio.wait_for(handler.initialized_event.wait(), WAIT)
         await ctrl.do_configure()
-        # Only now, with the tracer in place (see docstring): we are tdb.
-        os.kill(fake_tdb, signal.SIGKILL)
         await asyncio.wait_for(handler.stopped_event.wait(), WAIT)
+        # Termination sets stopped_event too.
+        assert not handler.terminated_event.is_set(), "program never stopped"
         assert handler.last_stop_reason not in ("attach", "pause", "entry"), (
             handler.last_stop_reason
         )
@@ -319,6 +320,8 @@ async def _attach_and_land(
             pytest.fail(
                 f"never left the hook frames: {[f.name for f in ctrl.state.stack_frames]}"
             )
+        # Only now, with the hook done (see docstring): we are tdb.
+        os.kill(fake_tdb, signal.SIGKILL)
         assert top.line == want_line, (trail, top.source)
         assert Path(top.source.path).name.startswith("hooked"), top.source
         names = {v.name: v.value for vs in ctrl.state.variables.values() for v in vs}
