@@ -25,6 +25,9 @@ log = logging.getLogger(__name__)
 
 _POLL = 0.05
 
+# Windows has no SIGKILL; terminate() there is already unconditional.
+_SIGKILL = getattr(signal, "SIGKILL", signal.SIGTERM)
+
 
 def signal_group(proc: asyncio.subprocess.Process, sig: int) -> None:
     """Send `sig` to `proc`'s whole process group (POSIX), or to `proc`
@@ -83,7 +86,7 @@ async def stop_group(
     signal_group(proc, signal.SIGTERM)
     if await _settle(proc, grace):
         return
-    signal_group(proc, signal.SIGKILL)
+    signal_group(proc, _SIGKILL)
     if not await _settle(proc, kill_grace):
         log.warning(
             "process group %s still not gone %.1fs after SIGKILL", proc.pid, kill_grace

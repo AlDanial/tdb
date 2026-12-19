@@ -1,21 +1,13 @@
 """python -m tdb.adapters.ruby — run the Ruby DAP proxy on stdio."""
 
 import asyncio
-import sys
 
 from tdb.adapters.ruby.server import RubyDapServer
+from tdb.adapters.stdio import open_stdio
 
 
 async def main() -> None:
-    loop = asyncio.get_running_loop()
-    reader = asyncio.StreamReader()
-    await loop.connect_read_pipe(
-        lambda: asyncio.StreamReaderProtocol(reader), sys.stdin.buffer
-    )
-    transport, protocol = await loop.connect_write_pipe(
-        asyncio.streams.FlowControlMixin, sys.stdout.buffer
-    )
-    writer = asyncio.StreamWriter(transport, protocol, None, loop)
+    reader, writer = await open_stdio()
     await RubyDapServer(reader, writer).run()
 
 
