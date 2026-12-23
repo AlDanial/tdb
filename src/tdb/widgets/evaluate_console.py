@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from textual.actions import SkipAction
 from textual.binding import Binding
 from textual.containers import Vertical
 from textual.message import Message
@@ -11,6 +12,9 @@ from rich.text import Text
 
 class _EvalInput(Input):
     """Input subclass that intercepts Tab for DAP completions.
+
+    Tab at the start of the line or after whitespace moves focus to the
+    next view instead (see `action_complete`).
 
     Ctrl+E / Ctrl+V are view shortcuts here, overriding Input's
     end-of-line and paste (End and the terminal's paste still work).
@@ -31,6 +35,13 @@ class _EvalInput(Input):
             super().__init__()
 
     def action_complete(self) -> None:
+        # Tab where it would be the first character, or follow whitespace,
+        # has no name to complete: let it fall through to the Screen's
+        # tab -> focus_next binding, so it moves to the next view as Tab
+        # does everywhere else.
+        before_cursor = self.value[: self.cursor_position]
+        if not before_cursor or before_cursor[-1].isspace():
+            raise SkipAction()
         self.post_message(self.TabPressed(self.value, self.cursor_position + 1))
 
 

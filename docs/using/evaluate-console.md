@@ -11,7 +11,10 @@ interactive evaluation of expressions in the current scope:
 ```
 
 - **Up/Down arrows** cycle through expression history
-- **Tab** triggers DAP-based completion
+- **Tab** triggers DAP-based completion of the name before the cursor.
+  At the start of the line, or after a space, there is no name to
+  complete, so Tab moves focus to the next view as it does everywhere
+  else. **Shift+Tab** always moves focus to the previous view.
 - **Trailing `?`** shows help (signature + docstring):
 
 ```
